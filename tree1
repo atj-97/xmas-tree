@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>xmas_tree.py — مشهد تفاعلي</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #05070f;
+      color: #e6edf3;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .stage {
+      position: relative;
+      width: min(100vw, 460px);
+      height: min(100vh, 860px);
+      background: #070a14;
+      overflow: hidden;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+    }
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .code-card {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: rgba(18, 22, 33, 0.92);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 14px;
+      backdrop-filter: blur(10px);
+      overflow: hidden;
+      direction: ltr;
+      text-align: left;
+    }
+    .code-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(255,255,255,0.04);
+      font-size: 12px;
+      color: #9aa5b1;
+    }
+    .dots { display: flex; gap: 6px; }
+    .dots span { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .dots .r { background: #ff5f56; }
+    .dots .y { background: #ffbd2e; }
+    .dots .g { background: #27c93f; }
+    pre {
+      padding: 10px 12px 12px;
+      font-size: 11px;
+      line-height: 1.45;
+      color: #d8dee9;
+      white-space: pre-wrap;
+      max-height: 190px;
+      overflow: auto;
+    }
+    .btn {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(255,255,255,0.12);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <canvas id="c"></canvas>
+    <button class="btn" id="replay">إعادة التشغيل</button>
+    <div class="code-card">
+      <div class="code-bar">
+        <div class="dots"><span class="r"></span><span class="y"></span><span class="g"></span></div>
+        <span>xmas_tree.py</span>
+      </div>
+      <pre id="code"></pre>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    const codeEl = document.getElementById('code');
+    const replayBtn = document.getElementById('replay');
+
+    const lines = [
+      'def xmas_tree(t):',
+      '    sky = NightSky(t)',
+      '    sky.city_lights()',
+      '    sky.rocket(to=CENTER)',
+      '    if t > BREAK:',
+      '        sparks = sky.firework()',
+      '        tree = sparks.gather(tiers=7)',
+      '    if t > STAR:',
+      '        tree.star.ignite()',
+      '        for ball in ornaments: ball.pop(on="beat")',
+      '        tree.wrap(ribbons=2)',
+      '        tree.gifts.drop()',
+      '        sky.fireworks(sides=2)',
+      '        tree.star.fountain()',
+      '    sky.reflect(water)',
+      '    return sky.expose()'
+    ];
+
+    let W, H, startTime;
+    let stars = [], buildings = [], sparks = [], sideBursts = [], gifts = [];
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = canvas.width = rect.width * dpr;
+      H = canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function initScene() {
+      startTime = performance.now();
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const horizon = h * 0.56;
+
+      stars = Array.from({ length: 120 }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * horizon,
+        r: Math.random() * 1.4 + 0.3,
+        a: Math.random()
+      }));
+
+      buildings = [];
+      let x = 0;
+      while (x < w) {
+        const bw = 18 + Math.random() * 26;
+        const bh = 25 + Math.random() * 75;
+        buildings.push({ x, w: bw, h: bh });
+        x += bw + 2;
+      }
+
+      const cx = w * 0.5;
+      const topY = h * 0.14;
+      const botY = horizon - 10;
+
+      // نقاط الشجرة (7 طبقات)
+      sparks = [];
+      const tiers = 7;
+      for (let i = 0; i < 420; i++) {
+        const p = i / 420;
+        const tier = Math.floor(p * tiers);
+        const localP = (p * tiers) % 1;
+        const y = topY + p * (botY - topY);
+        const maxHalfW = (p * (w * 0.34)) * (0.75 + 0.35 * localP);
+        const angle = i * 2.39996;
+        const tx = cx + Math.cos(angle) * maxHalfW * (0.4 + 0.6 * Math.random());
+        const palette = ['#ffd166', '#ff595e', '#8ac926', '#1982c4', '#fff3b0', '#ff9f1c'];
+        sparks.push({
+          x: cx,
+          y: h * 0.36,
+          vx: (Math.random() - 0.5) * 7,
+          vy: (Math.random() - 0.5) * 7,
+          tx,
+          ty: y,
+          color: palette[i % palette.length],
+          isOrnament: i % 14 === 0,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      gifts = [
+        { dx: -26, color: '#ef476f' },
+        { dx: 4, color: '#06d6a0' },
+        { dx: 28, color: '#118ab2' }
+      ];
+      sideBursts = [];
+    }
+
+    function drawFerrisWheel(cx, cy, r, t) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 140, 200, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      const spokes = 12;
+      for (let i = 0; i < spokes; i++) {
+        const a = t * 0.4 + (i * Math.PI * 2) / spokes;
+        const px = cx + Math.cos(a) * r;
+        const py = cy + Math.sin(a) * r;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(px, py);
+        ctx.stroke();
+
+        ctx.fillStyle = i % 2 ? '#ffd166' : '#ff70a6';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawStar(cx, cy, spikes, outerR, innerR, rot) {
+      let angle = -Math.PI / 2 + rot;
+      ctx.beginPath();
+      for (let i = 0; i < spikes; i++) {
+        ctx.lineTo(cx + Math.cos(angle) * outerR, cy + Math.sin(angle) * outerR);
+        angle += Math.PI / spikes;
+        ctx.lineTo(cx + Math.cos(angle) * innerR, cy + Math.sin(angle) * innerR);
+        angle += Math.PI / spikes;
+      }
+      ctx.closePath();
+      ctx.fillStyle = '#fff7cc';
+      ctx.shadowColor = '#ffd166';
+      ctx.shadowBlur = 22;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    function spawnSideBurst(w, h, color) {
+      const x = Math.random() < 0.5 ? w * (0.14 + Math.random() * 0.14) : w * (0.72 + Math.random() * 0.14);
+      const y = h * (0.12 + Math.random() * 0.18);
+      const pts = Array.from({ length: 45 }, (_, i) => {
+        const a = (i / 45) * Math.PI * 2;
+        const sp = 1 + Math.random() * 2.5;
+        return { x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 1, color };
+      });
+      sideBursts.push(pts);
+    }
+
+    function frame(now) {
+      const t = (now - startTime) / 1000;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      const horizon = h * 0.56;
+      const cx = w * 0.5;
+      const topY = h * 0.14;
+
+      // تحديث الكود الظاهر تدريجياً
+      const visibleLines = Math.min(lines.length, Math.floor(t * 0.95) + 1);
+      codeEl.textContent = lines.slice(0, visibleLines).join('\n');
+
+      // السماء
+      ctx.fillStyle = '#060913';
+      ctx.fillRect(0, 0, w, h);
+
+      // النجوم
+      for (const s of stars) {
+        const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * 1.8 + s.a * 6));
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // عجلة فيريس
+      drawFerrisWheel(w * 0.82, horizon - 38, 28, t);
+
+      // أفق المدينة
+      for (const b of buildings) {
+        ctx.fillStyle = '#0d1424';
+        ctx.fillRect(b.x, horizon - b.h, b.w, b.h);
+        ctx.fillStyle = 'rgba(255, 224, 130, 0.35)';
+        for (let wy = horizon - b.h + 6; wy < horizon - 8; wy += 10) {
+          for (let wx = b.x + 4; wx < b.x + b.w - 6; wx += 8) {
+            if (Math.sin(wx * 13 + wy * 7) > 0.25) ctx.fillRect(wx, wy, 3, 4);
+          }
+        }
+      }
+
+      // انعكاس الماء
+      const grad = ctx.createLinearGradient(0, horizon, 0, h);
+      grad.addColorStop(0, '#0b172a');
+      grad.addColorStop(1, '#04060b');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, horizon, w, h - horizon);
+
+      // صاروخ ثم تجمع الشجرة
+      if (t < 2.2) {
+        const ry = horizon - (t / 2.2) * (h * 0.24);
+        ctx.fillStyle = '#ffe599';
+        ctx.beginPath();
+        ctx.arc(cx, ry, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        const gather = Math.min(1, (t - 2.2) / 2.2);
+        for (const p of sparks) {
+          if (t < 3.1) {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.vx *= 0.96;
+            p.vy *= 0.96;
+          } else {
+            p.x += (p.tx - p.x) * 0.08 * gather;
+            p.y += (p.ty - p.y) * 0.08 * gather;
+          }
+          const pulse = p.isOrnament ? (1 + 0.5 * Math.sin(t * 7 + p.phase)) : 1;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, (p.isOrnament ? 3.2 : 1.5) * pulse, 0, Math.PI * 2);
+          ctx.fill();
+
+          // انعكاس على الماء
+          const refY = horizon + (horizon - p.y) * 0.35;
+          if (refY < h) {
+            ctx.fillStyle = p.color + '44';
+            ctx.fillRect(p.x + Math.sin(t * 4 + p.y) * 3, refY, 2, 2);
+          }
+        }
+      }
+
+      // النجمة
+      if (t > 4.5) {
+        const scale = Math.min(1, (t - 4.5) / 0.8);
+        drawStar(cx, topY - 8, 5, 18 * scale, 7 * scale, Math.sin(t) * 0.15);
+      }
+
+      // الهدايا
+      if (t > 7.5) {
+        const drop = Math.min(1, (t - 7.5) / 0.9);
+        for (const g of gifts) {
+          const gy = horizon - 18 * drop;
+          ctx.fillStyle = g.color;
+          ctx.fillRect(cx + g.dx, gy, 18, 16);
+          ctx.fillStyle = '#ffd166';
+          ctx.fillRect(cx + g.dx + 7, gy, 4, 16);
+        }
+      }
+
+      // ألعاب نارية جانبية
+      if (t > 8.5 && Math.random() < 0.035) {
+        const cols = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#ff70a6'];
+        spawnSideBurst(w, h, cols[Math.floor(Math.random() * cols.length)]);
+      }
+      for (let i = sideBursts.length - 1; i >= 0; i--) {
+        const pts = sideBursts[i];
+        let alive = false;
+        for (const pt of pts) {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.03;
+          pt.life -= 0.015;
+          if (pt.life > 0) {
+            alive = true;
+            ctx.fillStyle = pt.color;
+            ctx.globalAlpha = Math.max(0, pt.life);
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+        if (!alive) sideBursts.splice(i, 1);
+      }
+
+      requestAnimationFrame(frame);
+    }
+
+    replayBtn.addEventListener('click', initScene);
+    window.addEventListener('resize', resize);
+    resize();
+    initScene();
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
