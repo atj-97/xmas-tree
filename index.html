@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>شجرة الميلاد 3D — Eng /Ahmed tahseen</title>
+  <style>
+    :root {
+      --bg-0: #050814;
+      --bg-1: #0b132b;
+      --panel: rgba(10, 16, 34, 0.72);
+      --panel-border: rgba(255, 215, 128, 0.28);
+      --gold: #ffd166;
+      --gold-2: #f4a261;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 15%, #162447 0%, var(--bg-1) 45%, var(--bg-0) 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      user-select: none;
+    }
+
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #scene:active {
+      cursor: grabbing;
+    }
+
+    /* الشريط العلوي */
+    .hud-top {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .brand-card {
+      pointer-events: auto;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 8px 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--gold);
+      line-height: 1.25;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+      direction: ltr;
+      text-align: right;
+    }
+
+    .actions {
+      pointer-events: auto;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      background: var(--panel);
+      backdrop-filter: blur(10px);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .btn:hover {
+      border-color: var(--gold);
+      background: rgba(255, 209, 102, 0.14);
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      border-color: var(--gold);
+      color: var(--gold);
+      background: rgba(255, 209, 102, 0.2);
+    }
+
+    /* الشريط السفلي للزوايا */
+    .hud-bottom {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      background: var(--panel);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--panel-border);
+      border-radius: 18px;
+      padding: 6px 10px;
+      z-index: 20;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    /* نافذة رسالة الهدية */
+    .toast {
+      position: fixed;
+      top: 84px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--gold);
+      color: var(--text);
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 30;
+      text-align: center;
+      max-width: 90vw;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* نافذة الكود */
+    .code-drawer {
+      position: fixed;
+      bottom: 72px;
+      left: 12px;
+      right: 12px;
+      max-width: 680px;
+      margin: 0 auto;
+      background: rgba(6, 10, 22, 0.95);
+      border: 1px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 12px;
+      z-index: 25;
+      display: none;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65);
+    }
+
+    .code-drawer.open {
+      display: block;
+    }
+
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--gold);
+    }
+
+    pre {
+      margin: 0;
+      padding: 10px;
+      border-radius: 10px;
+      background: #030611;
+      color: #93c5fd;
+      font-size: 11px;
+      line-height: 1.5;
+      overflow: auto;
+      max-height: 180px;
+      direction: ltr;
+      text-align: left;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <div class="hud-top">
+    <div class="brand-card">
+      <div class="brand-title">كل عام وأنتم بخير — شجرة الميلاد</div>
+      <div class="brand-sub">Eng /Ahmed tahseen</div>
+    </div>
+
+    <div class="actions">
+      <button class="btn" id="btnFireworks" type="button">🎆 ألعاب نارية</button>
+      <button class="btn" id="btnSound" type="button">🔔 نغمة</button>
+      <button class="btn" id="btnTheme" type="button">🎨 ثيم</button>
+      <button class="btn" id="btnCode" type="button">&lt;/&gt; الكود</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <div class="code-drawer" id="codeDrawer">
+    <div class="code-head">
+      <span>xmas_tree.py</span>
+      <div style="display:flex;gap:6px;">
+        <button class="btn" id="btnCopyPy" type="button">نسخ</button>
+        <button class="btn" id="btnCloseCode" type="button">إغلاق</button>
+      </div>
+    </div>
+    <pre id="pyCode">from dataclasses import dataclass
+
+@dataclass
+class SceneConfig:
+    signature: str = "Eng /Ahmed tahseen"
+    grounded_deck: bool = True
+    railway_train: bool = True
+    reindeer_herd: int = 3
+    gifts_count: int = 6
+
+def build_scene(cfg: SceneConfig) -> dict:
+    return {
+        "owner": cfg.signature,
+        "tree": "layered_pine_with_star",
+        "train": "circular_steam_express" if cfg.railway_train else None,
+        "reindeer": cfg.reindeer_herd,
+        "gifts": cfg.gifts_count,
+    }</pre>
+  </div>
+
+  <div class="hud-bottom">
+    <button class="btn active" data-cam="front" type="button">🎄 الرئيسية</button>
+    <button class="btn" data-cam="orbit" type="button">🔄 مداري</button>
+    <button class="btn" data-cam="star" type="button">⭐ النجمة</button>
+    <button class="btn" data-cam="water" type="button">🌊 الماء</button>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById("scene");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const toast = document.getElementById("toast");
+      const codeDrawer = document.getElementById("codeDrawer");
+
+      const themes = [
+        { skyTop: "#060b1c", skyMid: "#132247", snow: "#dbeafe", accent: "#ffd166", lightA: "#ff595e", lightB: "#38bdf8" },
+        { skyTop: "#13071d", skyMid: "#2d1344", snow: "#f3e8ff", accent: "#f472b6", lightA: "#fbbf24", lightB: "#34d399" },
+        { skyTop: "#04161b", skyMid: "#0d3b4c", snow: "#e0f2fe", accent: "#67e8f9", lightA: "#fb7185", lightB: "#facc15" }
+      ];
+      let themeIdx = 0;
+
+      const state = {
+        w: 0,
+        h: 0,
+        dpr: Math.min(window.devicePixelRatio || 1, 2),
+        yaw: 0.35,
+        targetYaw: 0.35,
+        pitch: 0.14,
+        targetPitch: 0.14,
+        zoom: 1,
+        targetZoom: 1,
+        autoOrbit: true,
+        dragging: false,
+        lastX: 0,
+        lastY: 0,
+        pointerDownPos: { x: 0, y: 0 },
+        time: 0,
+        trainAngle: 0,
+        snowflakes: [],
+        sparks: [],
+        steam: [],
+        ornaments: [],
+        gifts: []
+      };
+
+      const giftMessages = [
+        "🎁 مفاجأة من Eng /Ahmed tahseen: سنة مليئة بالنجاح والإنجازات!",
+        "✨ أمنية العام: صحة وسعادة وراحة بال لك ولعائلتك.",
+        "🚂 قطار الميلاد يحمل لك فرصاً جديدة وأخباراً جميلة.",
+        "🦌 غزلان الشمال تهديك طاقة إيجابية وتوفيقاً دائماً.",
+        "⭐ نجمة القمة تذكّرك بأن القادم أجمل بإذن الله.",
+        "🎇 كل عام وأنتم بخير — شكراً لمتابعتكم."
+      ];
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toast.classList.remove("show"), 2600);
+      }
+
+      function resize() {
+        state.w = window.innerWidth;
+        state.h = window.innerHeight;
+        canvas.width = Math.floor(state.w * state.dpr);
+        canvas.height = Math.floor(state.h * state.dpr);
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+      }
+
+      function initEntities() {
+        state.snowflakes = Array.from({ length: 110 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: 1 + Math.random() * 2.4,
+          speed: 0.04 + Math.random() * 0.08,
+          drift: (Math.random() - 0.5) * 0.04
+        }));
+
+        state.ornaments = [];
+        const colors = ["#ef4444", "#f59e0b", "#38bdf8", "#f472b6", "#34d399"];
+        for (let i = 0; i < 34; i++) {
+          const t = i / 34;
+          const angle = i * 2.39996;
+          state.ornaments.push({
+            t,
+            angle,
+            color: colors[i % colors.length],
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        state.gifts = [
+          { angle: 0.4, dist: 0.88, w: 28, h: 22, color: "#e11d48", ribbon: "#fde047", opened: false },
+          { angle: 1.5, dist: 0.96, w: 24, h: 20, color: "#0284c7", ribbon: "#fef08a", opened: false },
+          { angle: 2.5, dist: 0.84, w: 30, h: 24, color: "#16a34a", ribbon: "#fde68a", opened: false },
+          { angle: 3.6, dist: 0.93, w: 25, h: 19, color: "#9333ea", ribbon: "#fDE047", opened: false },
+          { angle: 4.7, dist: 0.89, w: 27, h: 23, color: "#ea580c", ribbon: "#fef9c3", opened: false },
+          { angle: 5.6, dist: 0.95, w: 23, h: 18, color: "#0d9488", ribbon: "#fde047", opened: false }
+        ];
+      }
+
+      function spawnFirework(x, y, count = 34) {
+        const palette = ["#ffd166", "#ff595e", "#38bdf8", "#34d399", "#f472b6", "#ffffff"];
+        for (let i = 0; i < count; i++) {
+          const a = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.2;
+          const spd = 1.6 + Math.random() * 4.2;
+          state.sparks.push({
+            x,
+            y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: 1,
+            decay: 0.014 + Math.random() * 0.018,
+            color: palette[i % palette.length],
+            size: 1.8 + Math.random() * 2.2
+          });
+        }
+      }
+
+      // صوت ناعم عبر Web Audio API
+      let audioCtx = null;
+      function playChime() {
+        try {
+          audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = freq;
+            const start = audioCtx.currentTime + idx * 0.08;
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.exponentialRampToValueAtTime(0.07, start + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.45);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(start);
+            osc.stop(start + 0.48);
+          });
+        } catch (_) {}
+      }
+
+      function project(x, y, z, cx, cy, scale) {
+        const cosY = Math.cos(state.yaw);
+        const sinY = Math.sin(state.yaw);
+        const rx = x * cosY - z * sinY;
+        const rz = x * sinY + z * cosY;
+
+        const cosP = Math.cos(state.pitch);
+        const sinP = Math.sin(state.pitch);
+        const ry = y * cosP - rz * sinP;
+        const rz2 = y * sinP + rz * cosP;
+
+        const fov = 560;
+        const depth = Math.max(180, fov + rz2);
+        const k = (fov / depth) * scale * state.zoom;
+        return {
+          sx: cx + rx * k,
+          sy: cy + ry * k,
+          k,
+          z: rz2
+        };
+      }
+
+      function drawStar(cx, cy, spikes, outerR, innerR, color) {
+        let rot = (Math.PI / 2) * 3;
+        const step = Math.PI / spikes;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - outerR);
+        for (let i = 0; i < spikes; i++) {
+          ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+          rot += step;
+          ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+          rot += step;
+        }
+        ctx.closePath();
+        ctx.fillStyle = color;
+        ctx.shadowColor = color;
+        ctx.shadowBlur = 18;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+      }
+
+      function drawReindeer(angle, radius, cx, cy, scale, baseY) {
+        const x = Math.cos(angle) * radius;
+        const z = Math.sin(angle) * radius;
+        const p = project(x, baseY, z, cx, cy, scale);
+        const s = p.k;
+
+        ctx.save();
+        ctx.translate(p.sx, p.sy);
+
+        // ظل على الثلج
+        ctx.fillStyle = "rgba(0,0,0,0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 2 * s, 20 * s, 5 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // أرجل
+        ctx.strokeStyle = "#5c3a21";
+        ctx.lineWidth = Math.max(2, 3.2 * s);
+        const legSwing = Math.sin(state.time * 4 + angle) * 3 * s;
+        [[-10, 0], [-4, legSwing], [6, -legSwing], [12, 0]].forEach(([lx, swing]) => {
+          ctx.beginPath();
+          ctx.moveTo(lx * s, -4 * s);
+          ctx.lineTo((lx + swing * 0.4) * s, 2 * s);
+          ctx.stroke();
+        });
+
+        // جسم
+        ctx.fillStyle = "#7c4d2b";
+        ctx.beginPath();
+        ctx.ellipse(0, -10 * s, 16 * s, 8 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // رقبة ورأس
+        ctx.beginPath();
+        ctx.ellipse(15 * s, -20 * s, 7 * s, 5.5 * s, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+
+        // طوق مضيء
+        ctx.strokeStyle = "#ffd166";
+        ctx.lineWidth = Math.max(1.5, 2.4 * s);
+        ctx.beginPath();
+        ctx.moveTo(9 * s, -14 * s);
+        ctx.lineTo(14 * s, -17 * s);
+        ctx.stroke();
+
+        // أنف أحمر متوهج
+        ctx.fillStyle = "#ff4d6d";
+        ctx.beginPath();
+        ctx.arc(22 * s, -20 * s, 2.6 * s, 0, Math.PI * 2);
+        ctx.fill();
+
+        // قرون متفرعة
+        ctx.strokeStyle = "#e2c799";
+        ctx.lineWidth = Math.max(1.2, 2 * s);
+        ctx.beginPath();
+        ctx.moveTo(15 * s, -25 * s);
+        ctx.lineTo(12 * s, -36 * s);
+        ctx.lineTo(7 * s, -39 * s);
+        ctx.moveTo(12 * s, -32 * s);
+        ctx.lineTo(17 * s, -35 * s);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawTrain(cx, cy, scale, baseY) {
+        const trackR = 138;
+        const cars = [
+          { offset: 0, kind: "loco" },
+          { offset: -0.26, kind: "toy" },
+          { offset: -0.52, kind: "gift" }
+        ];
+
+        cars.forEach((car) => {
+          const a = state.trainAngle + car.offset;
+          const x = Math.cos(a) * trackR;
+          const z = Math.sin(a) * trackR;
+          const p = project(x, baseY - 6, z, cx, cy, scale);
+          const s = p.k;
+
+          ctx.save();
+          ctx.translate(p.sx, p.sy);
+
+          if (car.kind === "loco") {
+            ctx.fillStyle = "#b91c1c";
+            ctx.fillRect(-15 * s, -16 * s, 30 * s, 14 * s);
+            ctx.fillStyle = "#1e293b";
+            ctx.fillRect(-4 * s, -24 * s, 13 * s, 9 * s);
+            ctx.fillStyle = "#ffd166";
+            ctx.beginPath();
+            ctx.arc(16 * s, -9 * s, 3.5 * s, 0, Math.PI * 2);
+            ctx.fill();
+
+            if (Math.random() < 0.35) {
+              state.steam.push({
+                x: p.sx + 6 * s,
+                y: p.sy - 25 * s,
+                r: 2.5 * s,
+                life: 1
+              });
+            }
+          } else if (car.kind === "toy") {
+            ctx.fillStyle = "#0f766e";
+            ctx.fillRect(-13 * s, -13 * s, 26 * s, 11 * s);
+            ctx.fillStyle = "#fbbf24";
+            ctx.beginPath();
+            ctx.arc(0, -17 * s, 5 * s, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = "#1d4ed8";
+            ctx.fillRect(-13 * s, -13 * s, 26 * s, 11 * s);
+            ctx.fillStyle = "#f43f5e";
+            ctx.fillRect(-7 * s, -19 * s, 14 * s, 6 * s);
+          }
+
+          // عجلات
+          ctx.fillStyle = "#0f172a";
+          [-9, 9].forEach((wx) => {
+            ctx.beginPath();
+            ctx.arc(wx * s, 0, 3.2 * s, 0, Math.PI * 2);
+            ctx.fill();
+          });
+
+          ctx.restore();
+        });
+      }
+
+      function render() {
+        const theme = themes[themeIdx];
+        state.time += 0.016;
+
+        if (state.autoOrbit && !state.dragging) {
+          state.targetYaw += 0.0045;
+        }
+        state.yaw += (state.targetYaw - state.yaw) * 0.08;
+        state.pitch += (state.targetPitch - state.pitch) * 0.08;
+        state.zoom += (state.targetZoom - state.zoom) * 0.08;
+        state.trainAngle += 0.013;
+
+        // سماء ليلية
+        const sky = ctx.createLinearGradient(0, 0, 0, state.h);
+        sky.addColorStop(0, theme.skyTop);
+        sky.addColorStop(0.62, theme.skyMid);
+        sky.addColorStop(1, "#050b14");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, state.w, state.h);
+
+        const cx = state.w * 0.5;
+        const cy = state.h * 0.56;
+        const scale = Math.min(state.w, state.h) / 560;
+        const baseY = 92;
+
+        // سطح الماء السفلي مع انعكاس خفيف
+        const waterTop = state.h * 0.78;
+        const waterGrad = ctx.createLinearGradient(0, waterTop, 0, state.h);
+        waterGrad.addColorStop(0, "rgba(14, 116, 144, 0.32)");
+        waterGrad.addColorStop(1, "rgba(2, 6, 23, 0.96)");
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, waterTop, state.w, state.h - waterTop);
+
+        // تموجات الماء
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.16)";
+        ctx.lineWidth = 1.2;
+        for (let i = 0; i < 6; i++) {
+          const wy = waterTop + 12 + i * 18;
+          ctx.beginPath();
+          for (let x = 0; x <= state.w; x += 28) {
+            const dy = Math.sin(x * 0.02 + state.time * 2.2 + i) * 2.5;
+            if (x === 0) ctx.moveTo(x, wy + dy);
+            else ctx.lineTo(x, wy + dy);
+          }
+          ctx.stroke();
+        }
+
+        // قاعدة ثلجية مثبتة
+        const deckPts = [];
+        const deckR = 178;
+        for (let i = 0; i <= 48; i++) {
+          const a = (i / 48) * Math.PI * 2;
+          deckPts.push(project(Math.cos(a) * deckR, baseY + 4, Math.sin(a) * deckR, cx, cy, scale));
+        }
+        ctx.beginPath();
+        deckPts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.sx, pt.sy) : ctx.lineTo(pt.sx, pt.sy)));
+        ctx.closePath();
+        ctx.fillStyle = "rgba(226, 240, 255, 0.22)";
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.35)";
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // سكة القطار الدائرية
+        const railPts = [];
+        const railR = 138;
+        for (let i = 0; i <= 60; i++) {
+          const a = (i / 60) * Math.PI * 2;
+          railPts.push(project(Math.cos(a) * railR, baseY - 1, Math.sin(a) * railR, cx, cy, scale));
+        }
+        ctx.beginPath();
+        railPts.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.sx, pt.sy) : ctx.lineTo(pt.sx, pt.sy)));
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // غزلان الميلاد على الأرض
+        [0.85, 2.95, 5.15].forEach((a) => drawReindeer(a, 166, cx, cy, scale, baseY));
+
+        // هدايا قابلة للفتح
+        state.giftScreens = [];
+        state.gifts.forEach((g, idx) => {
+          const gx = Math.cos(g.angle) * 108 * g.dist;
+          const gz = Math.sin(g.angle) * 108 * g.dist;
+          const p = project(gx, baseY - 4, gz, cx, cy, scale);
+          const s = p.k;
+          const gw = g.w * s;
+          const gh = g.h * s;
+
+          ctx.save();
+          ctx.translate(p.sx, p.sy);
+          ctx.fillStyle = g.color;
+          ctx.fillRect(-gw / 2, -gh, gw, gh);
+          ctx.fillStyle = g.ribbon;
+          ctx.fillRect(-2.5 * s, -gh, 5 * s, gh);
+          const lidLift = g.opened ? -6 * s : 0;
+          ctx.fillRect(-gw * 0.56, -gh - 5 * s + lidLift, gw * 1.12, 5 * s);
+          ctx.restore();
+
+          state.giftScreens.push({ idx, x: p.sx, y: p.sy - gh * 0.5, r: Math.max(20, gw * 0.85) });
+        });
+
+        // القطار
+        drawTrain(cx, cy, scale, baseY);
+
+        // دخان القطار
+        for (let i = state.steam.length - 1; i >= 0; i--) {
+          const st = state.steam[i];
+          st.y -= 0.7;
+          st.r += 0.14;
+          st.life -= 0.022;
+          if (st.life <= 0) {
+            state.steam.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = `rgba(226, 232, 240, ${st.life * 0.5})`;
+          ctx.beginPath();
+          ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // جذع الشجرة
+        const trunkBot = project(0, baseY - 2, 0, cx, cy, scale);
+        const trunkTop = project(0, baseY - 38, 0, cx, cy, scale);
+        ctx.strokeStyle = "#4a2c18";
+        ctx.lineWidth = Math.max(8, 18 * trunkBot.k);
+        ctx.beginPath();
+        ctx.moveTo(trunkBot.sx, trunkBot.sy);
+        ctx.lineTo(trunkTop.sx, trunkTop.sy);
+        ctx.stroke();
+
+        // طبقات الشجرة الواقعية
+        const tiers = 7;
+        for (let t = 0; t < tiers; t++) {
+          const frac = t / (tiers - 1);
+          const yTier = baseY - 30 - frac * 178;
+          const rad = (108 * (1 - frac * 0.82));
+          const pts = [];
+          for (let i = 0; i <= 28; i++) {
+            const a = (i / 28) * Math.PI * 2;
+            pts.push(project(Math.cos(a) * rad, yTier, Math.sin(a) * rad, cx, cy, scale));
+          }
+          const apex = project(0, yTier - 44, 0, cx, cy, scale);
+
+          const grad = ctx.createLinearGradient(apex.sx, apex.sy, apex.sx, pts[0].sy);
+          grad.addColorStop(0, "#15803d");
+          grad.addColorStop(1, "#064e3b");
+
+          ctx.beginPath();
+          ctx.moveTo(apex.sx, apex.sy);
+          ctx.lineTo(pts[0].sx, pts[0].sy);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+          ctx.strokeStyle = "rgba(187, 247, 208, 0.22)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // زينة وأضواء الشجرة
+        state.ornaments.forEach((o) => {
+          const y = baseY - 38 - o.t * 170;
+          const r = (100 * (1 - o.t * 0.82)) * 0.92;
+          const p = project(Math.cos(o.angle) * r, y, Math.sin(o.angle) * r, cx, cy, scale);
+          const pulse = 0.65 + 0.35 * Math.sin(state.time * 4 + o.phase);
+          ctx.fillStyle = o.color;
+          ctx.shadowColor = o.color;
+          ctx.shadowBlur = 10 * pulse;
+          ctx.beginPath();
+          ctx.arc(p.sx, p.sy, Math.max(2.4, 4.4 * p.k), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        });
+
+        // نجمة القمة
+        const starP = project(0, baseY - 252, 0, cx, cy, scale);
+        drawStar(starP.sx, starP.sy, 5, 22 * starP.k, 9.5 * starP.k, theme.accent);
+
+        // توقيع انعكاس خفيف على الماء
+        ctx.save();
+        ctx.globalAlpha = 0.32;
+        ctx.fillStyle = theme.accent;
+        ctx.font = "700 13px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Eng /Ahmed tahseen", cx, waterTop + 34);
+        ctx.restore();
+
+        // تساقط الثلج
+        ctx.fillStyle = theme.snow;
+        state.snowflakes.forEach((f) => {
+          f.y += f.speed * 0.016;
+          f.x += f.drift * 0.016;
+          if (f.y > 1) { f.y = -0.02; f.x = Math.random(); }
+          if (f.x < 0) f.x = 1;
+          if (f.x > 1) f.x = 0;
+          ctx.globalAlpha = 0.72;
+          ctx.beginPath();
+          ctx.arc(f.x * state.w, f.y * state.h, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.globalAlpha = 1;
+
+        // الألعاب النارية
+        for (let i = state.sparks.length - 1; i >= 0; i--) {
+          const sp = state.sparks[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.vy += 0.055;
+          sp.life -= sp.decay;
+          if (sp.life <= 0) {
+            state.sparks.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = sp.color;
+          ctx.globalAlpha = Math.max(0, sp.life);
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        requestAnimationFrame(render);
+      }
+
+      // التحكم باللمس والسحب
+      canvas.addEventListener("pointerdown", (e) => {
+        state.dragging = true;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        state.pointerDownPos = { x: e.clientX, y: e.clientY };
+      });
+
+      window.addEventListener("pointermove", (e) => {
+        if (!state.dragging) return;
+        const dx = e.clientX - state.lastX;
+        const dy = e.clientY - state.lastY;
+        state.lastX = e.clientX;
+        state.lastY = e.clientY;
+        state.targetYaw += dx * 0.008;
+        state.targetPitch = Math.max(-0.22, Math.min(0.45, state.targetPitch + dy * 0.004));
+      });
+
+      window.addEventListener("pointerup", (e) => {
+        if (!state.dragging) return;
+        state.dragging = false;
+        const dist = Math.hypot(e.clientX - state.pointerDownPos.x, e.clientY - state.pointerDownPos.y);
+        if (dist < 8) {
+          const hit = (state.giftScreens || []).find((g) => Math.hypot(e.clientX - g.x, e.clientY - g.y) <= g.r);
+          if (hit) {
+            const gift = state.gifts[hit.idx];
+            gift.opened = !gift.opened;
+            spawnFirework(hit.x, hit.y, 26);
+            showToast(giftMessages[hit.idx % giftMessages.length]);
+          } else {
+            spawnFirework(e.clientX, e.clientY, 34);
+          }
+        }
+      });
+
+      // أزرار الكاميرا
+      document.querySelectorAll("[data-cam]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-cam]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          const mode = btn.dataset.cam;
+          if (mode === "front") { state.autoOrbit = false; state.targetYaw = 0.35; state.targetPitch = 0.14; state.targetZoom = 1; }
+          if (mode === "orbit") { state.autoOrbit = true; state.targetPitch = 0.16; state.targetZoom = 1; }
+          if (mode === "star") { state.autoOrbit = false; state.targetYaw = 0.15; state.targetPitch = -0.16; state.targetZoom = 1.24; }
+          if (mode === "water") { state.autoOrbit = false; state.targetYaw = 0; state.targetPitch = 0.38; state.targetZoom = 0.92; }
+        });
+      });
+
+      document.getElementById("btnFireworks").addEventListener("click", () => {
+        spawnFirework(state.w * 0.28, state.h * 0.26, 36);
+        spawnFirework(state.w * 0.72, state.h * 0.24, 36);
+        spawnFirework(state.w * 0.5, state.h * 0.18, 44);
+      });
+
+      document.getElementById("btnSound").addEventListener("click", playChime);
+      document.getElementById("btnTheme").addEventListener("click", () => {
+        themeIdx = (themeIdx + 1) % themes.length;
+        showToast("تم تغيير ثيم الإضاءة");
+      });
+
+      document.getElementById("btnCode").addEventListener("click", () => {
+        codeDrawer.classList.toggle("open");
+      });
+      document.getElementById("btnCloseCode").addEventListener("click", () => {
+        codeDrawer.classList.remove("open");
+      });
+      document.getElementById("btnCopyPy").addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(document.getElementById("pyCode").textContent);
+          showToast("تم نسخ كود xmas_tree.py");
+        } catch (_) {
+          showToast("انسخ الكود يدوياً من النافذة");
+        }
+      });
+
+      window.addEventListener("resize", resize);
+      resize();
+      initEntities();
+      render();
+    })();
+  </script>
+</body>
+</html>
